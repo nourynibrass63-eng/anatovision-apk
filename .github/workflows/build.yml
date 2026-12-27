@@ -26,14 +26,6 @@ jobs:
       - name: Extract project
         run: unzip -o AnatoVision-Android-Phone-Build.zip -d source
 
-      - name: Restore signing key
-        env:
-          KEY: ${{ secrets.DEBUG_KEYSTORE }}
-        run: |
-          mkdir -p ~/.android
-          echo "$KEY" | base64 -di > ~/.android/debug.keystore
-          test -s ~/.android/debug.keystore
-
       - name: Build APK
         run: |
           cd source/AnatoVision-Android
@@ -42,9 +34,15 @@ jobs:
           sed -i -E 's#android:(icon|roundIcon)="[^"]*"##g; s#<application#<application android:icon="@drawable/app_icon"#' app/src/main/AndroidManifest.xml
           gradle --no-daemon assembleDebug
 
-      - name: Check signature
+      - name: Sign with my key
+        env:
+          KEY: ${{ secrets.DEBUG_KEYSTORE }}
         run: |
-          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs source/AnatoVision-Android/app/build/outputs/apk/debug/app-debug.apk | grep -i 0a3901d06287dd68506417db27b7ff937b43c91349aa5a7bcb79aad9127f592d
+          echo "$KEY" | base64 -di > "$RUNNER_TEMP/my.keystore"
+          APK=source/AnatoVision-Android/app/build/outputs/apk/debug/app-debug.apk
+          TOOL=$ANDROID_HOME/build-tools/35.0.0/apksigner
+          $TOOL sign --ks "$RUNNER_TEMP/my.keystore" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android $APK
+          $TOOL verify --print-certs $APK | grep -i 0a3901d06287dd68506417db27b7ff937b43c91349aa5a7bcb79aad9127f592d
 
       - uses: actions/upload-artifact@v4
         with:
