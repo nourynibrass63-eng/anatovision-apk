@@ -29,7 +29,7 @@ jobs:
 
       - name: Build APK
         run: |
-          cd source/AnatoVision-Android
+          cd source/AnatoVision-Android;mkdir -p app/src/main/res/drawable-nodpi && cp ../../icon.png app/src/main/res/drawable-nodpi/app_icon.png && sed -i -E 's#android:(icon|roundIcon)="[^"]*"##g; s#<application#<application android:icon="@drawable/app_icon"#' app/src/main/AndroidManifest.xml
           gradle --no-daemon assembleDebug
 
       - uses: actions/upload-artifact@v4
