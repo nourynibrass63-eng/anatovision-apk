@@ -1,4 +1,3 @@
-
 name: Build AnatoVision APK
 
 on:
@@ -27,10 +26,25 @@ jobs:
       - name: Extract project
         run: unzip -o AnatoVision-Android-Phone-Build.zip -d source
 
+      - name: Restore signing key
+        env:
+          KEY: ${{ secrets.DEBUG_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEY" | base64 -di > ~/.android/debug.keystore
+          test -s ~/.android/debug.keystore
+
       - name: Build APK
         run: |
-          cd source/AnatoVision-Android;mkdir -p app/src/main/res/drawable-nodpi && cp ../../icon.png app/src/main/res/drawable-nodpi/app_icon.png && sed -i -E 's#android:(icon|roundIcon)="[^"]*"##g; s#<application#<application android:icon="@drawable/app_icon"#' app/src/main/AndroidManifest.xml
+          cd source/AnatoVision-Android
+          mkdir -p app/src/main/res/drawable-nodpi
+          cp ../../icon.png app/src/main/res/drawable-nodpi/app_icon.png
+          sed -i -E 's#android:(icon|roundIcon)="[^"]*"##g; s#<application#<application android:icon="@drawable/app_icon"#' app/src/main/AndroidManifest.xml
           gradle --no-daemon assembleDebug
+
+      - name: Check signature
+        run: |
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs source/AnatoVision-Android/app/build/outputs/apk/debug/app-debug.apk | grep -i 0a3901d06287dd68506417db27b7ff937b43c91349aa5a7bcb79aad9127f592d
 
       - uses: actions/upload-artifact@v4
         with:
